@@ -34,6 +34,8 @@ A free desktop application that lets you manage your GitHub projects through a g
 
 And with AI making it easier for just about anyone to build software, this little tool deserves more attention.
 
+![GitHub Desktop Screenshot](https://res.cloudinary.com/deudsgjbm/image/upload/v1792069454/Screenshot_GitHub_Desktop1_mymtzk.webp)
+
 ### So, What Does GitHub Desktop Actually Do?
 
 *Think of GitHub Desktop as a control centre for your code.*
@@ -66,7 +68,7 @@ Made a working website? Commit it.
 
 Added a new feature? Commit changes.
 
-About to ask AI to redesign your entire homepage? push your current working version to GitHub first.
+About to ask AI to redesign your entire homepage? Push your current working version to GitHub first.
 
 If the experiment goes sideways, you'll have a previous checkpoint to work from.
 
