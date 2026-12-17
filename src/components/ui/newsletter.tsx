@@ -61,7 +61,7 @@ export default function Newsletter() {
       <div className="relative overflow-hidden rounded-[1.7rem] bg-linear-to-r from-sham to-voke p-px">
         <div className="absolute inset-0 bg-linear-to-br from-sham/20 via-transparent to-voke/20" />
 
-        <div className="relative rounded-[1.7rem] bg-white dark:bg-black/85 px-5 py-5 text-left backdrop-blur-xl sm:px-7">
+        <div className="relative rounded-[1.7rem] bg-white dark:bg-card/85 px-5 py-5 text-left backdrop-blur-xl sm:px-7">
           <h2 className="text-2xl font-bold leading-tight tracking-tight sm:text-4xl">
             Get{" "}
             <span className="bg-linear-to-r from-sham to-voke bg-clip-text font-sham text-transparent">
