@@ -7,7 +7,7 @@ import ScrollToGrid from "@/components/ui/scrollToGrid";
 export default function HeroSection() {
   return (
     <section
-      className="relative min-h-svh w-full bg-slate-600 dark:bg-black overflow-hidden">
+      className="relative min-h-svh w-full bg-slate-600 dark:bg-background overflow-hidden">
       <Image
         src={shamhero}
         alt="Sham voke blog hero image, AKA Bree the blue smiley face"
