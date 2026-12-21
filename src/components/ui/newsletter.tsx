@@ -90,7 +90,7 @@ export default function Newsletter() {
                 onChange={handleChange}
                 required
                 placeholder="Enter your email"
-                className="h-10 w-full rounded-2xl border border-black/20 dark:border-white/10 bg-white/6 pl-12 pr-4 text-base text-white outline-none transition placeholder:text-black/40 dark:placeholder:text-white/40 focus:border-cyan-300/60 focus:bg-white/9 focus:ring-4 focus:ring-cyan-300/10"
+                className="h-10 w-full rounded-2xl border border-black/20 bg-white/6 pl-12 pr-4 text-base text-foreground outline-none transition placeholder:text-black/40 focus:border-cyan-300/60 focus:bg-white/9 focus:ring-4 focus:ring-cyan-300/10 dark:border-white/10 dark:placeholder:text-white/40"
               />
             </label>
 
@@ -113,12 +113,13 @@ export default function Newsletter() {
 
           {status && (
             <p
+              role={statusType === "error" ? "alert" : "status"}
               className={`mt-3 text-sm ${
                 statusType === "success"
-                  ? "text-cyan-300"
+                  ? "text-green-700 dark:text-green-300"
                   : statusType === "error"
-                    ? "text-red-400"
-                    : "text-white/70"
+                    ? "text-red-600 dark:text-red-400"
+                    : "text-foreground/70"
               }`}
             >
               {status}

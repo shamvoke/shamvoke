@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { FiSearch, FiX } from "react-icons/fi";
 import { LuLoader } from "react-icons/lu";
 import Link from "next/link"
@@ -41,14 +41,25 @@ type SearchResult = {
   subResults?: PagefindSubResult[]
 }
 
-async function loadPagefind(): Promise<Pagefind | null> {
-  try {
-    return await new Function(
-      "return import('/pagefind/pagefind.js')"
-    )()
-  } catch {
-    return null
+function isPagefind(value: unknown): value is Pagefind {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "search" in value &&
+    typeof value.search === "function"
+  )
+}
+
+async function loadPagefind(): Promise<Pagefind> {
+  const pagefind: unknown = await new Function(
+    "return import('/pagefind/pagefind.js')"
+  )()
+
+  if (!isPagefind(pagefind)) {
+    throw new Error("Pagefind did not expose a search function.")
   }
+
+  return pagefind
 }
 
 function cleanUrl(url: string) {
@@ -59,19 +70,52 @@ export default function SearchModal() {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
   const [results, setResults] = useState<SearchResult[]>([])
+  const [searchedQuery, setSearchedQuery] = useState("")
   const [loading, setLoading] = useState(false)
   const [pagefind, setPagefind] = useState<Pagefind | null>(null)
+  const [pagefindLoading, setPagefindLoading] = useState(false)
+  const [searchError, setSearchError] = useState("")
+  const [retryCount, setRetryCount] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
-  const searchRequestRef = useRef(0)
+
+  const openSearch = useCallback(() => {
+    if (!pagefind) setPagefindLoading(true)
+    setOpen(true)
+  }, [pagefind])
+
+  const closeSearch = useCallback(() => {
+    setOpen(false)
+    setQuery("")
+    setResults([])
+    setSearchedQuery("")
+    setLoading(false)
+    setSearchError("")
+  }, [])
 
   useEffect(() => {
-    if (!open) return
+    if (!open || pagefind) return
 
-    if (!pagefind) {
-      loadPagefind().then(setPagefind)
+    let cancelled = false
+
+    loadPagefind()
+      .then((loadedPagefind) => {
+        if (!cancelled) setPagefind(loadedPagefind)
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          console.error("Failed to load Pagefind:", error)
+          setSearchError("Search couldn't be loaded. Please try again.")
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setPagefindLoading(false)
+      })
+
+    return () => {
+      cancelled = true
     }
-  }, [open, pagefind])
+  }, [open, pagefind, retryCount])
 
   useEffect(() => {
   if (!open) return
@@ -121,14 +165,7 @@ useEffect(() => {
 
   window.addEventListener("keydown", handleKeyDown)
   return () => window.removeEventListener("keydown", handleKeyDown)
-}, [open])
-
-  function closeSearch() {
-    setOpen(false)
-    setQuery("")
-    setResults([])
-    setLoading(false)
-  }
+}, [open, closeSearch])
 
   useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
@@ -138,68 +175,72 @@ useEffect(() => {
 
       if (isSearchShortcut) {
         event.preventDefault()
-        setOpen(true)
+        openSearch()
       }
     }
 
   window.addEventListener("keydown", handleShortcut)
   return () => window.removeEventListener("keydown", handleShortcut)
-}, [])
+}, [openSearch])
 
-async function handleSearch(value: string) {
-  setQuery(value)
+  useEffect(() => {
+    const trimmedQuery = query.trim()
 
-  const trimmedValue = value.trim()
-  const requestId = searchRequestRef.current + 1
-  searchRequestRef.current = requestId
+    if (!open || !trimmedQuery || !pagefind) {
+      return
+    }
 
-  if (!trimmedValue) {
-    setResults([])
-    setLoading(false)
-    return
-  }
+    let cancelled = false
+    const timeoutId = window.setTimeout(async () => {
+      setLoading(true)
+      setSearchError("")
 
-  if (!pagefind) {
-    return
-  }
+      try {
+        const search = await pagefind.search(trimmedQuery)
+        const data = await Promise.all(
+          search.results.slice(0, 8).map(async (result) => {
+            const item = await result.data()
 
-  setLoading(true)
+            return {
+              url: cleanUrl(item.url),
+              title: item.meta.title || "Untitled",
+              shamthing: item.meta.shamthing || "",
+              excerpt: item.excerpt || "",
+              subResults: item.sub_results?.slice(0, 3).map((subResult) => ({
+                title: subResult.title,
+                url: cleanUrl(subResult.url),
+                excerpt: subResult.excerpt,
+              })),
+            }
+          })
+        )
 
-  const search = await pagefind.search(trimmedValue)
-  if (requestId !== searchRequestRef.current) {
-    return
-  }
-
-  const data = await Promise.all(
-    search.results.slice(0, 8).map(async (result) => {
-      const item = await result.data()
-
-      return {
-        url: cleanUrl(item.url),
-        title: item.meta.title || "Untitled",
-        shamthing: item.meta.shamthing || "",
-        excerpt: item.excerpt || "",
-        subResults: item.sub_results?.slice(0, 3).map((subResult) => ({
-          title: subResult.title,
-          url: cleanUrl(subResult.url),
-          excerpt: subResult.excerpt,
-        })),
+        if (!cancelled) {
+          setResults(data)
+          setSearchedQuery(trimmedQuery)
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.error("Pagefind search failed:", error)
+          setResults([])
+          setSearchError("Search couldn't be completed. Please try again.")
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
       }
-    })
-  )
-  if (requestId !== searchRequestRef.current) {
-    return
-  }
+    }, 150)
 
-  setResults(data)
-  setLoading(false)
-}
+    return () => {
+      cancelled = true
+      window.clearTimeout(timeoutId)
+    }
+  }, [open, pagefind, query, retryCount])
 
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={openSearch}
         className="inline-flex h-9 w-9 items-center justify-center rounded-full text-sham transition hover:text-voke dark:text-foreground dark:hover:text-voke"
         aria-label="Search Shamvoke"
       >
@@ -231,12 +272,25 @@ async function handleSearch(value: string) {
               <input
                 ref={inputRef}
                 value={query}
-                onChange={(event) => handleSearch(event.target.value)}
+                onChange={(event) => {
+                  const value = event.target.value
+                  setQuery(value)
+                  setResults([])
+                  setSearchedQuery("")
+                  setLoading(Boolean(value.trim() && pagefind))
+                  if (pagefind || !value.trim()) setSearchError("")
+                }}
+                aria-label="Search Shamvoke posts"
                 placeholder="Search and thou shall scroll..."
                 className="w-full bg-transparent text-base text-sham outline-none placeholder:text-gray-400 dark:text-white"
               />
 
-              {loading && <LuLoader className="h-5 w-5 animate-spin text-voke" />}
+              {(pagefindLoading || loading) && (
+                <LuLoader
+                  className="h-5 w-5 animate-spin text-voke"
+                  aria-label="Searching"
+                />
+              )}
 
               <button
                 type="button"
@@ -249,17 +303,51 @@ async function handleSearch(value: string) {
             </div>
 
             <div className="mt-4 max-h-[60vh] overflow-y-auto">
-              {!query.trim() && (
+              {pagefindLoading && (
+                <p
+                  role="status"
+                  className="px-2 py-8 text-center text-sm text-gray-500 dark:text-gray-400"
+                >
+                  Loading search...
+                </p>
+              )}
+
+              {searchError && (
+                <p
+                  role="alert"
+                  className="px-2 py-8 text-center text-sm text-red-600 dark:text-red-400"
+                >
+                  {searchError}{" "}
+                  <button
+                    type="button"
+                    className="font-semibold underline"
+                    onClick={() => {
+                      setSearchError("")
+                      if (!pagefind) setPagefindLoading(true)
+                      setRetryCount((count) => count + 1)
+                    }}
+                  >
+                    Retry
+                  </button>
+                </p>
+              )}
+
+              {!query.trim() && !pagefindLoading && !searchError && (
                 <p className="px-2 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
                   Search posts, Linux chaos, design thoughts, code notes, and shamthings.
                 </p>
               )}
 
-              {query.trim() && !loading && results.length === 0 && (
-                <p className="px-2 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
-                  No results found.
-                </p>
-              )}
+              {query.trim() &&
+                pagefind &&
+                !loading &&
+                !searchError &&
+                searchedQuery === query.trim() &&
+                results.length === 0 && (
+                  <p className="px-2 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                    No results found.
+                  </p>
+                )}
 
               <div className="space-y-3">
                 {results.map((result) => (
