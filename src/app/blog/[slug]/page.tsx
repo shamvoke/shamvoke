@@ -14,7 +14,7 @@ import AuthorCard from "@/components/ui/authorCard";
 import CommentBox from "@/components/ui/comments";
 import Newsletter from "@/components/ui/newsletter";
 import KofiPanel from "@/components/widgets/kofiPanel";
-import KofiWidget from "@/components/widgets/kofiWidget";
+// import KofiWidget from "@/components/widgets/kofiWidget";
 import styles from "./post-body.module.css";
 
 type Props = {
@@ -125,7 +125,7 @@ export default async function PostPage({ params }: Props) {
   return (
     <>
     <JsonLd data={[articleSchema, breadcrumbSchema]} />
-    <KofiWidget />
+    {/* <KofiWidget /> */}
     <div className="max-w-7xl mx-auto px-4 pt-20">
       <div className="flex flex-col lg:flex-row gap-15 items-start">
     <article data-pagefind-body className="flex-1 min-w-0">
