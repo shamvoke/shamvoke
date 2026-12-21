@@ -108,9 +108,7 @@ export default async function PostPage({ params }: Props) {
   const articleSchema = createBlogPostingSchema(post)
   const breadcrumbSchema = createBreadcrumbSchema(post)
   const allOtherPosts = getAllPosts().filter(p => p.slug !== post.slug)
-  const latestPosts = [...allOtherPosts]
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-    .slice(0, 8)
+  const relatedSlugs = new Set<string>()
   let relatedPosts = allOtherPosts.filter(
     p => p.category && post.category && p.category === post.category
   )
@@ -122,6 +120,11 @@ export default async function PostPage({ params }: Props) {
   } else {
     relatedPosts = relatedPosts.slice(0, 4)
   }
+  relatedPosts.forEach(p => relatedSlugs.add(p.slug))
+  const latestPosts = [...allOtherPosts]
+    .filter(p => !relatedSlugs.has(p.slug))
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, 8)
   return (
     <>
     <JsonLd data={[articleSchema, breadcrumbSchema]} />

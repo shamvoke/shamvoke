@@ -41,7 +41,7 @@ export default function WebDesignSection() {
             speed={1}
             chaos={0.12}
             style={{ borderRadius: 24 }}
-            className="group relative rounded-3xl bg-slate-700 dark:bg-black p-6 backdrop-blur-xl"
+            className="group relative rounded-3xl bg-slate-700 dark:bg-card p-6 backdrop-blur-xl"
           >
 
               <div className="relative z-10">
@@ -103,7 +103,7 @@ export default function WebDesignSection() {
             speed={1}
             chaos={0}
             style={{ borderRadius: 24 }}
-            className="group relative rounded-3xl bg-slate-700 dark:bg-black p-6 backdrop-blur-xl"
+            className="group relative rounded-3xl bg-slate-700 dark:bg-card p-6 backdrop-blur-xl"
           >
 
               <div className="relative z-10">

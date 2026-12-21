@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useEffect } from "react"
 import SocialLinks from "@/components/ui/socials"
-import { FiX, FiCoffee } from "react-icons/fi";
+import { FiX } from "react-icons/fi";
 
 type SidebarProps = {
   open: boolean
